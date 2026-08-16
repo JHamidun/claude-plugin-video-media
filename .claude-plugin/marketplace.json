@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "hamidun-video-media",
+  "description": "Standalone distribution of the video-media plugin from the hamidun pack.",
+  "version": "0.1.0",
+  "owner": {
+    "name": "Zhemal Khamidun",
+    "url": "https://github.com/JHamidun"
+  },
+  "plugins": [
+    {
+      "name": "video-media",
+      "source": "./",
+      "description": "8-role production pipeline (brief to QC), generation (Runway), avatars (HeyGen/D-ID), edit, download, export, subtitles, transcripts."
+    }
+  ]
+}
