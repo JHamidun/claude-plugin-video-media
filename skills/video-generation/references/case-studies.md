@@ -2,9 +2,9 @@
 
 Реальные пайплайны, точные конфиги, реальные таймлайны. Используй как baseline для оценки новых проектов.
 
-## Case 1 — Terra book trailer (Example Publisher, май 2026)
+## Case 1 — Book trailer (4 living covers)
 
-**Бриф:** 4 «живые обложки» для книги «Example Book Title» Example Author, 9:16, по 5 секунд каждая. Стейкхолдер — [Stakeholder] <contact@company.ru>.
+**Бриф:** 4 «живые обложки» для книги, 9:16, по 5 секунд каждая. Заказчик получает папку на облачном диске + черновик письма на ревью.
 
 ### Конфиг
 
@@ -101,9 +101,9 @@ ${HOME}/Downloads/terra-final/
 
 До JWT API browser-tabs strategy был оптимален. Сейчас 90% случаев лучше JWT (`runway_client.py`) + asyncio.gather. Browser-tabs остаётся valuable для UI-only workflows (brand kits, новые провайдеры без API, ручная quality review).
 
-## Case 3 — ConferenceX announcement (30s social, май 2026)
+## Case 3 — Event announcement (30s social)
 
-**Бриф:** 30s announcement video для конференции ConferenceX в Telegram + LinkedIn.
+**Бриф:** 30s announcement video для конференции в Telegram + LinkedIn.
 
 ### Конфиг
 
@@ -111,39 +111,31 @@ ${HOME}/Downloads/terra-final/
 |---|---|
 | Format | 9:16 1080p |
 | Длительность | 30s |
-| Avatar | HeyGen Avatar V YourFirstName |
+| Avatar | HeyGen Avatar V |
 | Captions | SubMagic EN-only с **обязательной trigger-word чисткой** |
 | Cost | ~$2 (Avatar V $0.0667 × 30s = $2) |
 | Wall-clock | ~45 min |
 
-### HeyGen Avatar V config (YourFirstName preset)
+### HeyGen Avatar V config
 
 ```python
-avatar_id = 'YOUR_HEYGEN_AVATAR_ID'
-voice_id = 'YOUR_HEYGEN_VOICE_ID'
+avatar_id = '<HEYGEN_AVATAR_ID>'
+voice_id = '<HEYGEN_VOICE_ID>'
 engine = 'avatar_v'
 aspect_ratio = '9:16'
 resolution = '1080p'
 # Cost: $0.0667/sec
 ```
 
-Готовая обвязка — `shorts-pipeline-user` skill.
-
 ### Pitfall — «пайвот» → 🍺
 
-SubMagic трансформирует «пайвот» (pivot, бизнес-разворот) в beer emoji 🍺. Pre-TTS чистка ОБЯЗАТЕЛЬНА:
+SubMagic трансформирует «пайвот» (pivot, бизнес-разворот) в beer emoji 🍺. Pre-TTS чистка обязательна (замены в скрипте: «разворот концепции», «ротация», «трансформация»).
 
-```bash
-python ~/.claude/skills/shorts-pipeline-user/scripts/trigger_word_check.py script.txt
-```
+## Case 5 — Multi-face team tribute (21:9 cinemascope)
 
-17 RU-триггеров. Замены в скрипте: «разворот концепции», «ротация», «трансформация».
+**Бриф:** командный ролик-трибьют в формате 21:9 с 10+ реальными лицами участников.
 
-## Case 5 — Client birthday tribute «Хроники Восхождения» (июнь 2026)
-
-**Бриф:** запоминающееся видео-поздравление юбиляру [Client] (со-основатель изд. группы «Company», CEO Your Company, руководитель User) от команды YourProduct. Эпик с реальным лицом юбиляра + 9 лиц команды.
-
-**Сюжет:** капитан ведёт корабль сквозь шторм → секретный остров → восхождение на гору из книг → пещера с Александрийской библиотекой → знание возвращается в мир. Юбиляр = капитан/герой, YourFirstName = со-капитан в ансамбле. Пасхалка: пылесос «COMPANY» как святыня среди реликвий (сцена 8).
+**Сюжет:** 12 сцен в единой приключенческой арке — капитан ведёт команду через шторм к цели; главный герой выделен композиционно, команда показана как единый ансамбль.
 
 ### Конфиг
 
@@ -154,33 +146,33 @@ python ~/.claude/skills/shorts-pipeline-user/scripts/trigger_word_check.py scrip
 | **Keyframes (3-4 лица)** | **GPT-Image-2 `gpt-image-2-2026-04-21`** через `/v1/images/edits` multi-ref (см. `keyframes-multiface.md`) |
 | Video | Runway Seedance 2.0, **start-only, exploreMode=True** (бесплатно), 5s, 720p, anti-drift суффикс |
 | Голос | ElevenLabs **George** `JBFqnCBsd6RMkjVDRZzb`, RU, `eleven_multilingual_v2` (0.35/0.85/0.35) |
-| Музыка | **Suno** (Pro-аккаунт), оркестровый инструментал, климакс-нарезка 62s |
+| Музыка | **Suno**, оркестровый инструментал, климакс-нарезка 62s |
 | Сборка | ffmpeg: xfade 0.4 + per-line VO `adelay` поверх музыки (vol 2.8/0.42) + `loudnorm I=-14` + PIL-титр |
-| Экспорт | `HVOSHDENIE_master.mp4` (4K) + `HVOSHDENIE_1080p.mp4` (lanczos upscale) |
-| Cost | $0 (Runway exploreMode + ElevenLabs/Suno подписки) |
+| Экспорт | `tribute_master.mp4` (4K) + `tribute_1080p.mp4` (lanczos upscale) |
+| Cost | $0 (Runway exploreMode + подписки ElevenLabs/Suno) |
 
 ### Что было трудно и как решилось (ядро уроков)
 
-1. **Лица команды.** Главная боль. Nano держит 1-2 лица, на 3-4 даёт «похожих незнакомцев» / «левых челов» (юзер: «вообще не тот»). Решение: командные кадры (3,6,8,11) переделали в **GPT-Image-2 multi-ref** (`image[]` multipart), 3 варианта/сцена, человек выбрал. Подробно → `keyframes-multiface.md`.
+1. **Лица команды.** Главная боль. Nano держит 1-2 лица, на 3-4 даёт «похожих незнакомцев» / «левых челов». Решение: командные кадры (3,6,8,11) переделали в **GPT-Image-2 multi-ref** (`image[]` multipart), 3 варианта/сцена, ручной выбор. Подробно → `keyframes-multiface.md`.
 2. **«Постановочное фото».** GPT-Image-2 держит лица, но строит групповое фото в камеру → лечится киношным суффиксом (`candid film still, mid-action, NOT looking at camera, ARRI/Deakins`).
-3. **Hero/ensemble баланс.** YourFirstName: «я со-капитан, но не один; команда тоже должна занимать внимание». Формулировать «hero most prominent, team also prominent as ensemble», не «выделить одного».
-4. **Кредиты Runway.** Сначала credits-mode исчерпал пул → переключили на `exploreMode=True` (бесплатно). Урок: кредит списывается при **отправке**, не скачивании; стоп раннера не «жжёт кадры»; keyframe-картинки независимы от видео-задач; SUCCEEDED-задачи добираются по `task_id`. (Юзер дважды ругался — см. `runway-seedance.md` §12.)
-5. **НЕ глушить чужие задачи.** YourFirstName: «нахрена ты глушишь, кто разрешил?» — никогда не останавливать идущую генерацию без спроса.
-6. **Музыка vs песня.** Сначала думали Suno-песню со словами → YourFirstName: «текст не нравится, лучше музыка + закадр как в Хрониках Амбера». Перешли на инструментал + VO. Длинный Suno-трек обрезали по климаксу (`analyze_cut.py`).
-7. **RU-ударение в TTS.** `што́рма` — combining acute U+0301 в тексте; правка `vo_11` на «все до единого». Грабли: print строки с диакритикой упал на cp1251 (см. `windows.md`).
+3. **Hero/ensemble баланс.** Главный герой должен быть заметнее, но команда тоже занимает внимание — формулировать «hero most prominent, team also prominent as ensemble», не «выделить одного».
+4. **Кредиты Runway.** Сначала credits-mode исчерпал пул → переключили на `exploreMode=True` (бесплатно). Урок: кредит списывается при **отправке**, не скачивании; стоп раннера не «жжёт кадры»; keyframe-картинки независимы от видео-задач; SUCCEEDED-задачи добираются по `task_id`.
+5. **НЕ глушить чужие задачи.** Никогда не останавливать идущую генерацию без явного подтверждения.
+6. **Музыка vs песня.** Инструментал + закадровый голос работают стабильнее сгенерированного вокала. Длинный Suno-трек обрезали по климаксу (`analyze_cut.py`).
+7. **RU-ударение в TTS.** `што́рма` — combining acute U+0301 в тексте. Грабли: print строки с диакритикой падает на cp1251 (см. `windows.md`).
 
 ### Локальная структура
 
 ```
-${HOME}/_client_birthday/
-├── SCENARIO.md                       # раскадровка 12 сцен + титр + пасхалка
-├── refs/                             # client_main.jpg, user_hero.jpg, team_*.jpg (10 лиц)
+./team_tribute/
+├── SCENARIO.md                       # раскадровка 12 сцен + титр
+├── refs/                             # hero.jpg, team_*.jpg (10 лиц)
 ├── keyframes/final/sc01-12.png       # утверждённые (микс Nano + GPT-Image-2)
 ├── videos/  videos/_review/          # клипы + все варианты для выбора (НЕ удалять)
-├── audio/   vo_01-12.mp3 (George) + music_suno2_cut.mp3
+├── audio/   vo_01-12.mp3 + music_cut.mp3
 ├── scripts/ gen_keyframes.py gen_team_gpt_cine.py animate_subset.py gen_vo.py
-│            gen_music.py analyze_cut.py contact_sheet.py assemble.py cred.py
-├── HVOSHDENIE_master.mp4  HVOSHDENIE_1080p.mp4
+│            gen_music.py analyze_cut.py contact_sheet.py assemble.py
+├── tribute_master.mp4  tribute_1080p.mp4
 ```
 
 ### Урок для будущих трибьютов
@@ -196,7 +188,7 @@ T+0       Брифинг → план shot'ов
 T+0:45    Keyframes (Nano Banana Pro batch 4 concurrent)
 T+1:00    Параллельный fan-out:
             • Veo 3.1 Fast × 3 concurrent (15 secs of video в 1 пас)
-            • ElevenLabs YourFirstName TTS (77s VO)
+            • ElevenLabs TTS (77s VO)
             • ElevenLabs Music (30s × 3 sample)
 T+3:00    Finish parallel
 T+3:30    FFmpeg assembly: concat -c copy + amix + loudnorm + brand card
@@ -269,4 +261,4 @@ Draft в Outlook с:
 
 Сохрани в Drafts, не send. Стейкхолдер reply'ит в email thread.
 
-Пример для Terra: draft [Stakeholder] `<contact@company.ru>` с 4 ссылками + блок «что хотим узнать».
+Пример: черновик письма стейкхолдеру (`stakeholder@example.com`) с 4 ссылками + блок «что хотим узнать».

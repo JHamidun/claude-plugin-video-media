@@ -1,4 +1,4 @@
-# i2v cost & lipsync — battle-notes (2026-06-08, Камила music-video)
+# i2v cost & lipsync — battle-notes (music-video pipeline)
 
 Hard-won findings from building a 60s music video. Read before choosing an i2v / lipsync route.
 
@@ -6,7 +6,7 @@ Hard-won findings from building a 60s music video. Read before choosing an i2v /
 
 | Route | Cost | Verdict |
 |---|---|---|
-| **Veo 3.1 Fast via Google API** (`veo-3.1-fast-generate-preview`, `GOOGLE_API_KEY`) | Google budget, ~44-54s/6s-clip | **DEFAULT for i2v motion.** Not Runway credits. Script pattern: `_client2_birthday/scripts/veo_animate.py` (JPG keyframe → mime `image/jpeg`, aspect 9:16, `duration_seconds`∈{4,6,8}, workers≤3, soften-retry on safety filter). Veo emits native audio → strip with `-an` at assembly. |
+| **Veo 3.1 Fast via Google API** (`veo-3.1-fast-generate-preview`, `GOOGLE_API_KEY`) | Google budget, ~44-54s/6s-clip | **DEFAULT for i2v motion.** Not Runway credits. Pattern: JPG keyframe → mime `image/jpeg`, aspect 9:16, `duration_seconds`∈{4,6,8}, workers≤3, soften-retry on safety filter. Veo emits native audio → strip with `-an` at assembly. |
 | Runway **Seedance 2.0** (internal API) | **~180 credits / 5s 720p clip** — EXPENSIVE (1000 cr = only 5 clips) | Use sparingly. Quality good but burns credits fast. |
 | Runway **Gen-4** | ~62 cr / 5s (3× cheaper than Seedance) | Cheaper Runway option if you must stay on Runway credits. |
 | Runway **explore mode** (`exploreMode:True`, free on Unlimited) | Free | **THROTTLED to 0% for free users** — sits in queue, unreliable for batches. Don't depend on it. |
@@ -21,8 +21,8 @@ Hard-won findings from building a 60s music video. Read before choosing an i2v /
 | **Replicate** (`bytedance/latentsync`) | `429 ... until you add a payment method` — free tier blocked entirely. Needs a card on the Replicate account. |
 | **Runway** | Only **Act-Two** = *driving-VIDEO* performance capture, NOT clean audio→lips. Apps grid is flaky to automate. |
 | **HF Space `fffiloni/LatentSync`** | **WORKS free** via `gradio_client`: `Client("fffiloni/LatentSync").predict(input_video_path=handle_file(v), input_audio_path=handle_file(a), api_name="/generate_lip_sync_video")`. Token via `HF_TOKEN` **env** (gradio_client 2.5.0 `Client()` does NOT take `hf_token=`). BUT **ZeroGPU free quota ≈5 min/day** → ~1 shot/day. |
-| **HeyGen / D-ID** | wallet $0 (per memory). |
-| Local Wav2Lip/LatentSync on your GPU | Free but needs GPU env + checkpoint download (this py-env is CPU torch). |
+| **HeyGen / D-ID** | Requires funded API wallet or web plan. |
+| Local Wav2Lip/LatentSync on your GPU | Free but needs CUDA GPU env + checkpoint download. |
 
 LatentSync accepts ANY face video — including a **Ken Burns of a still keyframe** (no i2v needed for the lipsync base). Output keeps input resolution.
 

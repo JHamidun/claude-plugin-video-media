@@ -43,36 +43,34 @@ curl -s "https://api.heygen.com/v3/users/me" -H "x-api-key: $HEYGEN_API_KEY"
 # {"data":{"billing_type":"wallet","email":"...","wallet":{"currency":"usd","remaining_balance":0.0,...}}}
 ```
 
-### Keys (rotated 2026-06-05) — account `your-heygen-account@example.com`
+### Keys (environment variables)
 
-In `.credentials.master.env`:
-- `HEYGEN_API_KEY` — alias for DEV key
-- `HEYGEN_API_KEY_DEV` = `sk_V2_...` — "ключ для разработки" (full API, direct video creation)
-- `HEYGEN_API_KEY_AGENT` = `sk_V2_...` — "ключ для агентов" (Video Agent / agentic skills)
+In `.env` (or environment):
+- `HEYGEN_API_KEY` — primary API key
+- `HEYGEN_API_KEY_DEV` = `sk_V2_...` — direct video creation
+- `HEYGEN_API_KEY_AGENT` = `sk_V2_...` — Video Agent / agentic flows
 
-Both return identical `/v3/users/me` and `/v3/avatars` — same account, **shared wallet**, no permission difference observed. Use DEV for direct creation, AGENT for Video Agent / agentic flows (semantic split only).
-
-> ⚠️ **Wallet = $0.00 as of recent.** Pay-as-you-go top-up required before any billable job via the PUBLIC API. Check before generating: `GET /v3/users/me` → `wallet.remaining_balance`.
+Check wallet balance before billable public-API jobs: `GET /v3/users/me` → `wallet.remaining_balance`.
 
 ## TWO billing surfaces — pick the right one
 
 | Surface | Base | Auth | Billed against | Use |
 |---|---|---|---|---|
-| **Public API** (this doc) | `api.heygen.com` | `x-api-key` | **API wallet = $0** | needs top-up; full documented v3 |
-| **Web session** (internal) | `api2.heygen.com` | `x-guest-session-token` (cookie) | **Team Unlimited subscription** ✅ | 0 extra cost, billed to the paid web plan |
+| **Public API** (this doc) | `api.heygen.com` | `x-api-key` | **API wallet** | pay-as-you-go; full documented v3 |
+| **Web session** (internal) | `api2.heygen.com` | `x-guest-session-token` (cookie) | **Web subscription (Team/Creator)** ✅ | billed against active web plan |
 
-The account **`your-heygen-account@example.com` has an active paid HeyGen Team Unlimited plan** (`tier:team`, `is_trial:false`) (usage visible in account). That value lives on the **web subscription**, NOT the empty API wallet. To generate without paying, drive the **internal web API** like the Suno/Runway skills.
+If your account has an active paid **HeyGen web subscription** (`tier:team`, etc.) while the separate API wallet is empty, you can drive the **internal web API** directly.
 
-→ **Full web-session reverse-engineering + headless client: `references/web-session.md`** + `scripts/heygen_web_client.py`.
-Creds in `.credentials.master.env`: `HEYGEN_WEB_TOKEN` / `HEYGEN_WEB_RAW_TOKEN` / `HEYGEN_WEB_SPACE_ID` (captured 2026-06-05).
+→ **Full web-session reference + headless client: `references/web-session.md`** + `scripts/heygen_web_client.py`.
+Environment variables: `HEYGEN_WEB_TOKEN` / `HEYGEN_WEB_RAW_TOKEN` / `HEYGEN_WEB_SPACE_ID`.
 
 ```bash
 cd ~/.claude/skills/heygen/scripts
 python heygen_web_client.py whoami        # confirm real account (email set, not guest)
 python heygen_web_client.py quota         # tier/entitlements/usage
-python heygen_web_client.py avatars       # your avatar groups (incl. YourFirstName)
-# GENERATE (all billed to Team plan, $0 wallet untouched):
-python heygen_web_client.py agent "Сделай 15-сек видео-интро про YourProduct"     # Video Agent
+python heygen_web_client.py avatars       # your avatar groups
+# GENERATE (billed to web plan):
+python heygen_web_client.py agent "Сделай 15-сек видео-интро про продукт"         # Video Agent
 python heygen_web_client.py translate "https://my.mp4" "Russian (Russia),Spanish (Spain)" --precision
 python heygen_web_client.py seedance "Man in neon city talks to camera" <look_id> --res 1080p --dur 10  # Cinematic
 python heygen_web_client.py avatar-iv ./photo.jpg "Привет!" <voice_id>          # Photo-to-Video (Avatar IV)
@@ -345,7 +343,7 @@ Check: `GET /v3/avatars/looks/{look_id}` → `data.supported_api_engines` (array
 
 ```jsonc
 // digital_twin (from video footage)
-{ "type": "digital_twin", "name": "YourFirstName", "file": {"type":"url","url":"https://...mp4"}, "avatar_group_id": "<optional>" }
+{ "type": "digital_twin", "name": "Speaker Name", "file": {"type":"url","url":"https://...mp4"}, "avatar_group_id": "<optional>" }
 // photo (from a photo)
 { "type": "photo", "name": "...", "file": {"type":"url","url":"https://...jpg"}, "avatar_group_id": "<optional>" }
 // prompt (AI-generated)
@@ -373,7 +371,7 @@ POST /v3/voices/speech                     # TTS (Starfish voices only)
 ### Clone voice — `POST /v3/voices/clone`
 ```jsonc
 { "audio": {"type":"url","url":"https://...mp3"},   // REQUIRED (url|asset_id|base64)
-  "voice_name": "YourFirstName RU",                          // REQUIRED (NOT "name")
+  "voice_name": "Speaker RU",                          // REQUIRED (NOT "name")
   "language": "ru",                                  // optional hint, auto-detected
   "remove_background_noise": true }
 ```
@@ -519,7 +517,7 @@ Verify payloads via HMAC-SHA256 of raw body using `signing_secret`.
 | **Digital Twin** | **$0.0667/s** | $0.0833/s |
 | Studio Avatar | $0.0667/s | $0.0833/s |
 
-**YourFirstName = digital_twin → $2.00 per 30-s short (1080p), $162 per 81 shorts.** Avatar V no longer costs more than IV.
+**Digital Twin example:** `$2.00` per 30-s short (1080p). Avatar V no longer costs more than IV.
 
 ### Other
 | Feature | Rate |
@@ -697,20 +695,20 @@ def register_webhook(url: str, events: list) -> dict:
 
 ## Recipes
 
-### YourFirstName short — highest quality (Avatar V if eligible)
+### Short — highest quality (Avatar V if eligible)
 ```python
-look_id = '<yourfirstname look_id>'   # verify it's a v3 look via GET /v3/avatars/looks
+look_id = '<avatar_look_id>'   # verify it's a v3 look via GET /v3/avatars/looks
 vid = create_video_avatar(avatar_id=look_id, script='Hook... reveal... loop close.',
-    voice_id = 'YOUR_HEYGEN_VOICE_ID', aspect_ratio='9:16', resolution='1080p',
-    use_avatar_v=avatar_v_eligible(look_id), callback_id='shorts-user-001')
+    voice_id = '<HEYGEN_VOICE_ID>', aspect_ratio='9:16', resolution='1080p',
+    use_avatar_v=avatar_v_eligible(look_id), callback_id='shorts-001')
 d = wait_for_video(vid)   # d['video_url'] → SubMagic
 ```
 
-### Cinematic Avatar — prompt + YourFirstName reference (Seedance)
+### Cinematic Avatar — prompt + reference (Seedance)
 ```python
 vid = create_video_cinematic(
-    prompt='YourFirstName in a sunlit studio, warm cinematic grade, slow push-in, talking to camera about AI.',
-    avatar_ids=['<yourfirstname look_id>'], references=[{'type':'url','url':'https://.../user-ref.jpg'}],
+    prompt='A speaker in a sunlit studio, warm cinematic grade, slow push-in, talking to camera about AI.',
+    avatar_ids=['<avatar_look_id>'], references=[{'type':'url','url':'https://.../speaker-ref.jpg'}],
     aspect_ratio='9:16', resolution='1080p', duration=12)
 d = wait_for_video(vid)
 ```
@@ -718,17 +716,17 @@ d = wait_for_video(vid)
 ### ElevenLabs clone → HeyGen lip-sync
 ```python
 # Option A: pre-recorded audio into /v3/videos
-asset_id = upload_asset(elevenlabs_tts(text='...', voice_id=os.environ['ELEVENLABS_VOICE_ID_YOURNAME']))
-create_video_avatar(avatar_id = 'YOUR_HEYGEN_AVATAR_ID', audio_asset_id=asset_id, aspect_ratio='9:16')
+asset_id = upload_asset(elevenlabs_tts(text='...', voice_id=os.environ['ELEVENLABS_VOICE_ID']))
+create_video_avatar(avatar_id='<HEYGEN_AVATAR_ID>', audio_asset_id=asset_id, aspect_ratio='9:16')
 # Option B: dub an existing video
-lipsync(video_url='https://...user.mp4', audio_url='https://...eleven.mp3', mode='precision')
+lipsync(video_url='https://...video.mp4', audio_url='https://...eleven.mp3', mode='precision')
 ```
 
 ### Translate webinar to 5 languages
 ```python
 ids = translate(video_url='https://...webinar.mp4',
     output_languages=['English','Spanish (Spain)','French','German','Portuguese (Brazil)'],
-    mode='precision', title='YourFirstName webinar')
+    mode='precision', title='Webinar translation')
 # poll GET /v3/video-translations/{id} per returned translation
 ```
 
@@ -764,11 +762,10 @@ render_id = r.json()['data']['render_id']
 - **Studio API (multi-scene) + Template API** remain v2-only.
 - **`callback_id`** echoed verbatim in webhook `event_data.callback_id`.
 
-## YourFirstName setup reference
-your-server `/root/video-production/config/settings.yaml` (legacy v2):
+## Legacy v2 config example
 ```yaml
-avatar_id: YOUR_HEYGEN_AVATAR_ID    # verify this is a valid v3 look_id
-voice_id: YOUR_HEYGEN_VOICE_ID_1
+avatar_id: <HEYGEN_AVATAR_ID>    # verify this is a valid v3 look_id
+voice_id: <HEYGEN_VOICE_ID>
 dimension: {width: 720, height: 1280}          # → aspect_ratio "9:16" in v3
 ```
 **Action item:** confirm `avatar_id` resolves to a v3 `look_id` via `GET /v3/avatars/looks?group_id=<group>`; check `supported_api_engines` for `avatar_v`.

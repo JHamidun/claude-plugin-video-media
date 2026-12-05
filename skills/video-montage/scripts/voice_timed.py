@@ -20,21 +20,22 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import tempfile
 import urllib.request
 
-ENV = pathlib.Path.home() / ".claude" / ".credentials.master.env"
-
 
 def creds() -> dict:
-    out = {}
-    for line in ENV.read_text(encoding="utf-8", errors="replace").splitlines():
-        if "=" in line and not line.lstrip().startswith("#"):
-            k, v = line.split("=", 1)
-            out[k.strip()] = v.strip().strip('"').strip("'")
+    out = dict(os.environ)
+    for env_path in (pathlib.Path(".env"), pathlib.Path.home() / ".env"):
+        if env_path.exists():
+            for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+                if "=" in line and not line.lstrip().startswith("#"):
+                    k, v = line.split("=", 1)
+                    out.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     return out
 
 
@@ -174,9 +175,11 @@ def main() -> int:
 
     K = creds()
     api = K.get("ELEVENLABS_API_KEY", "")
-    voice = a.voice or K.get("ELEVENLABS_VOICE_ID_RU") or "MWyJiWDobXN8FX3CJTdE"
+    voice = a.voice or K.get("ELEVENLABS_VOICE_ID_RU") or K.get("ELEVENLABS_VOICE_ID") or ""
     if not api:
-        raise SystemExit("нет ключа ElevenLabs")
+        raise SystemExit("нет ключа ELEVENLABS_API_KEY")
+    if not voice:
+        raise SystemExit("укажите --voice <id> или переменную ELEVENLABS_VOICE_ID_RU")
 
     data = json.loads(pathlib.Path(a.script).read_text(encoding="utf-8"))
     lines = data["lines"]

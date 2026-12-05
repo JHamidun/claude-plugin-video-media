@@ -58,7 +58,7 @@ type: actionable
 Когда НЕ использовать:
 - Чистый text-to-speech без видео → `elevenlabs`
 - Чистая генерация картинки → `nano-banana-pro` / `image-generation`
-- Talking-head шортсы пользователя под YouTube → `shorts-pipeline-user` (готовая обвязка Avatar V + SubMagic + триггер-чек)
+- Talking-head шортсы под YouTube → отдельный пайплайн Avatar V + SubMagic + проверка триггер-слов
 - Чистый монтаж готовых клипов (без AI-генерации) → `video-editor`
 - Удалить объект из существующего видео → `void-video`
 - Скачать чужое видео → `video-downloader`
@@ -88,7 +88,7 @@ python scripts/run.py --brief brief.json --execute
 ```
 Бриф (JSON): `{flow, brief, aspect, platform, duration, palette[], voiceover_text, voice, music_prompt, scenes[], out_dir}`. flow ∈ cinematic / highMD / productMD / typographyMD / infographicMD / classicMD / simple. Под капотом зовёт `prompt_builders` (промпт), `router` (DIRECT vs hf), `nano_banana_keyframes`/`runway_client`/`veo_image_to_video` (генерация своими ключами), `elevenlabs_voiceover`/`lyria_music` (аудио), `ffmpeg_assemble`+`engines/.../assemble.py` (сборка). hf.exe — только если флоу требует эксклюзив. Для сложного/творческого — оркеструй фазы сам по ROUTING-MAP ниже.
 
-### Turnkey battle-notes (заработано боем на @YourUsername, 2026-06)
+### Turnkey battle-notes (практика коротких форматов)
 - **Текст/числа в хуке → PIL-оверлей + Ken Burns, НЕ image-моделью и НЕ i2v.** Nano/Veo гарбят цифры; крупное «$48 000 000» компонуй PIL (arialbd) на затемнённый bg → `ken_burns` (без AI-морфа = текст чёткий). Виральный хук всегда = число/имя крупно в 1-ю секунду (топ-шортсы канала так и сделаны).
 - **Runway 429 throttle (account-level, даже sequential) → фолбэк на Veo** (свой GOOGLE_API_KEY). Архитектура фолбэка реально спасает.
 - **Veo ID:** рабочий `veo-3.0-fast-generate-001` (stable). 3.1 ТОЛЬКО как `veo-3.1-*-preview` (НЕ `-001`). Veo `--duration` ∈ {4,6,8} (не 5). Veo 9:16 = 720×1280 (concat нормализует до 1080×1920).
@@ -105,7 +105,7 @@ python scripts/run.py --brief brief.json --execute
 | Cinematic 21:9 trailer с native аудио | **Veo 3.1 Full** | Native audio + 4K-grade composition | $0.40/s |
 | Быстрый 5-секундный motion для соцсетей | **Veo 3.1 Fast** | Дешевле Full в 4×, качество для шортсов достаточно | $0.10/s |
 | Image-to-video с lock'ом face/glyph | **Seedance + end_frame=first_frame** | Forces interpolation между identical — small detail changes only | $0 |
-| Talking head YourFirstName | **HeyGen Avatar V** (`heygen` skill) | Готовый avatar_id + voice_id, lip-sync из коробки | $0.0667/s |
+| Talking head (AI-аватар) | **HeyGen Avatar V** (`heygen` skill) | Готовый avatar_id + voice_id, lip-sync из коробки | $0.0667/s |
 | B-roll из готовой картинки без AI-генерации | **Ken Burns zoompan** (ffmpeg) | Бесплатно, мгновенно, для slow-pan «оживления» | $0 |
 | Multi-shot cinematic narrative | **Seedance i2v + Nano Banana Pro keyframes** | Lock characters через reference image (1-2 лица) | $0 |
 | 3–4 РЕАЛЬНЫХ лица в одном кадре | **GPT-Image-2 multi-ref → Seedance** | Nano держит 1-2, плывёт на 3-4; GPT `/v1/images/edits` мультиреференс точнее. См. `references/keyframes-multiface.md` | $0 |
@@ -117,13 +117,13 @@ python scripts/run.py --brief brief.json --execute
 
 ## Auth & credentials
 
-Всё в `~/.claude/.credentials.master.env`:
+Переменные окружения (`.env`):
 
 | Переменная | Для чего |
 |---|---|
 | `GOOGLE_API_KEY` | Veo 3.1 (google-genai SDK) |
 | `GEMINI_API_KEY` | **КОНФЛИКТ** с GOOGLE_API_KEY. `os.environ.pop('GEMINI_API_KEY', None)` ПЕРЕД `import genai` |
-| `GOOGLE_CLOUD_PROJECT_ID` | Lyria 2 через your-server AI |
+| `GOOGLE_CLOUD_PROJECT_ID` | Lyria 2 через Google Vertex AI |
 | `GOOGLE_SERVICE_ACCOUNT_KEY_PATH` | Абсолютный путь к service-account JSON для Lyria (НЕ конфликт с GOOGLE_API_KEY) |
 | `RUNWAY_TOKEN_PLACEHOLDER` | Runway internal API. **30 дней TTL**. Refresh: app.runwayml.com → DevTools → Application → localStorage → `RW_TOKEN_PLACEHOLDER` |
 | `RUNWAY_TEAM_ID` | `?asTeamId=<id>` параметр для большинства endpoints |
@@ -315,13 +315,12 @@ c.download(url, 'out_ch1.mp4')
 
 Для RU с кириллицей на кадре. См. `references/veo-direct.md` §Sora.
 
-### HeyGen Avatar V (YourFirstName talking head)
+### HeyGen Avatar V (talking head)
 
 ```python
-# avatar_id=YOUR_HEYGEN_AVATAR_ID
-# voice_id=YOUR_HEYGEN_VOICE_ID
+# avatar_id=<HEYGEN_AVATAR_ID>
+# voice_id=<HEYGEN_VOICE_ID>
 # engine=avatar_v, 9:16, 1080p, $0.0667/sec
-# Готовая обвязка в `shorts-pipeline-user` skill
 ```
 
 ### Ken Burns fallback (zoompan)
@@ -346,7 +345,7 @@ ffmpeg -loop 1 -i still.jpg -vf "zoompan=z='min(zoom+0.0015,1.5)':d=125:s=1080x1
 
 - Auto-publish ленты (нет юзера которому показывать)
 - Шортсы под расписание (latency важнее качества)
-- Talking-head YourFirstName (HeyGen сам решает кадр)
+- Talking-head аватары (HeyGen сам решает кадр)
 
 ### 4 sub-tools вместо `enqueue_video(...)`
 
@@ -405,7 +404,7 @@ def next_stage(task_dir):
 
 ## Audio block
 
-### ElevenLabs TTS — YourFirstName voice (production settings)
+### ElevenLabs TTS (production settings)
 
 ```python
 from elevenlabs import ElevenLabs
@@ -413,7 +412,7 @@ from elevenlabs import ElevenLabs
 client = ElevenLabs(api_key=os.getenv('ELEVENLABS_API_KEY'))
 
 audio = client.text_to_speech.convert(
-    voice_id = 'YOUR_HEYGEN_VOICE_ID',  # YourFirstName clone
+    voice_id=os.getenv('ELEVENLABS_VOICE_ID'),
     text='Сегодня разберём, как…',
     model_id='eleven_multilingual_v2',
     voice_settings={
@@ -429,7 +428,7 @@ with open('vo.mp3', 'wb') as f:
         f.write(chunk)
 ```
 
-**Эмпирика для RU:** EN voices через `eleven_multilingual_v2` на русском тексте дают тембр лучше нативных RU voices (YourFirstName shortform pattern): Matthew Villain `bwCXcoVxWNYMlC6Esa8u` (усталый/character), **George `JBFqnCBsd6RMkjVDRZzb` (тёплый рассказчик — поздравления/трибьюты)**, Brian (корпоративный). Ударение в RU — combining acute U+0301 (`што́рма`), см. `references/audio.md` §3.
+**Эмпирика для RU:** EN voices через `eleven_multilingual_v2` на русском тексте часто дают тембр чище нативных RU voices: например, Matthew (`bwCXcoVxWNYMlC6Esa8u`), George (`JBFqnCBsd6RMkjVDRZzb`, тёплый рассказчик), Brian (корпоративный). Ударение в RU — combining acute U+0301 (`што́рма`), см. `references/audio.md` §3.
 
 Полная справка по голосам → `elevenlabs` skill.
 
@@ -453,7 +452,7 @@ audio = client.music.compose(
 
 Когда нужен **60s+ score с полной драматургией** (шторм→триумф) или **песня со словами** — это Suno, а не ElevenLabs Music. Полный headless-клиент (Clerk auth, generate/download без браузера) — в **`suno` skill**. Сборочные уроки (2 дубля/запрос, CDN 403-loop, климакс-нарезка длинного трека под короткое видео) → `references/audio.md` §4b. Для трибьютов предпочтителен **инструментал Suno + ElevenLabs закадр**, статический баланс (без sidechain) — см. assembly ниже.
 
-### Lyria 2 через your-server AI (OAuth2 service account)
+### Lyria 2 через Google Vertex AI (OAuth2 service account)
 
 ```python
 from google.oauth2 import service_account
@@ -669,12 +668,12 @@ ffmpeg -i master.mp4 -c:v libx264 -preset medium -crf 22 \
 
 | Проект | Output | Iterations | Wall-clock | Cost |
 |---|---|---|---|---|
-| Terra book trailer | 4 living covers 9:16, 5s each | 39 Seedance + 27 keyframe versions | ~14h active | $0 (Unlimited) |
-| Terra ch1 dynamic pilot | 2 раскадровки × (narrative ~10s + loop 5s) = 4 ролика 2:3 | 7 keyframe + edit-fix глифов + 9 Seedance (2 фикса: меч-левитация, glyph-pulse) | ~1 день | $0 (Unlimited) |
-| Amber cinematic trailer | 12 scenes 21:9 | parallel-tabs 4 VSCode | ~6h active | $0 |
-| ConferenceX announcement | 30s Avatar V + SubMagic | 1 pass + 1 trigger-fix | ~45 min | ~$2 |
-| Client tribute (Хроники Восхождения) | 60s 21:9, 12 сцен + титр, 12 реальных лиц | GPT-Image-2 multi-ref + Seedance start-only (exploreMode) | ~1 день | $0 |
-| YourFirstName shortform (Avatar V) | 60s 9:16 1080p | 1 pass | ~3 min | ~$4 |
+| Book trailer (4 living covers) | 4 living covers 9:16, 5s each | 39 Seedance + 27 keyframe versions | ~14h active | $0 (Unlimited) |
+| Book ch1 dynamic pilot | 2 раскадровки × (narrative ~10s + loop 5s) = 4 ролика 2:3 | 7 keyframe + edit-fix глифов + 9 Seedance | ~1 день | $0 (Unlimited) |
+| Cinematic 21:9 trailer | 12 scenes 21:9 | parallel-tabs 4 instances | ~6h active | $0 |
+| Event announcement | 30s Avatar V + SubMagic | 1 pass + 1 trigger-fix | ~45 min | ~$2 |
+| Multi-face team tribute | 60s 21:9, 12 сцен + титр, 12 лиц | GPT-Image-2 multi-ref + Seedance start-only (exploreMode) | ~1 день | $0 |
+| Avatar V shortform | 60s 9:16 1080p | 1 pass | ~3 min | ~$4 |
 | **Reference 77s vertical** | **77s 9:16** | **3 parallel + 1 keyframe pass** | **~4 min** | **~$8 Veo Fast** |
 
 Полные кейсы → `references/case-studies.md`.
@@ -689,7 +688,7 @@ ffmpeg -i master.mp4 -c:v libx264 -preset medium -crf 22 \
 3. Seedance JWT API: 4 параллельных задачи, end_frame=first_frame LOCK на glyphs
 4. Iterate per chapter: review → patch prompt из 7 mutation patterns → re-submit
 5. Concat -c copy + xfade chain между главами
-6. ElevenLabs YourFirstName VO (1 длинный narration трек) + Lyria 2 BGM (2×30s + acrossfade)
+6. ElevenLabs VO (1 длинный narration трек) + Lyria 2 BGM (2×30s + acrossfade)
 7. Sidechain ducking → loudnorm I=-14
 8. Tier 1 archive (CRF 18, 4K) + Tier 3 social (CRF 22, 1080p)
 9. Upload в Yandex Disk (raw PUT, ASCII path), Outlook draft со ссылкой
@@ -714,7 +713,7 @@ ffmpeg -i master.mp4 -c:v libx264 -preset medium -crf 22 \
 ```
 1. 1 keyframe (Nano Banana Pro 9:16)
 2. Veo 3.1 Fast 5s ($0.50)
-3. ElevenLabs YourFirstName TTS (60s VO)
+3. ElevenLabs TTS (60s VO)
 4. Lyria 2 1×30s BGM или royalty-free
 5. amix volume scaling + loudnorm
 6. Brand card overlay через PIL
@@ -739,10 +738,9 @@ ffmpeg -i master.mp4 -c:v libx264 -preset medium -crf 22 \
 | `image-generation` | Общий гайд по prompt engineering для image gen | Fallback когда Nano Banana Pro не подходит |
 | `elevenlabs` | TTS, Music, voice IDs, settings | Phase 5 audio |
 | `suno` | Длинный оркестровый score / песня (headless Clerk API) | Phase 5 audio — 60s+ score или вокал |
-| `heygen` | Avatar V YourFirstName talking heads | Когда нужен говорящий аватар |
+| `heygen` | Avatar V talking heads | Когда нужен говорящий аватар |
 | `submagic` | Платные EN-субтитры (с пиво-bug warning) | Phase 6 captions для EN-контента |
-| `shorts-pipeline-user` | Готовая обвязка Avatar V + SubMagic + RU trigger check (`skills/shorts-pipeline-user/scripts/trigger_word_check.py`) | Перед SubMagic на RU тексте — обязательно |
-| `video-editor` | Чистый монтаж готовых клипов на your-server:3124 | Если нужен external assembly service |
+| `video-editor` | Чистый монтаж готовых клипов (FFmpeg / Remotion) | Когда нужен монтаж без AI-генерации |
 | `void-video` | Удаление объектов из готового видео | Post-production cleanup |
 | `video-downloader` | yt-dlp скачать чужое видео | Источник для re-edit |
 | `runway-api` (archived) | Старое имя — переехал сюда в `scripts/runway_client.py` | — |
@@ -757,7 +755,7 @@ ffmpeg -i master.mp4 -c:v libx264 -preset medium -crf 22 \
 
 - `references/runway-seedance.md` — Runway JWT API + Seedance prompt engineering + browser fallback
 - `references/veo-direct.md` — Veo 3.1 Fast/Full + Sora через OpenAI SDK
-- `references/audio.md` — Lyria 2 (your-server OAuth) + ElevenLabs Music/TTS voice IDs + Suno climax-cut + RU ударения
+- `references/audio.md` — Lyria 2 (Google Vertex AI OAuth) + ElevenLabs Music/TTS voice IDs + Suno climax-cut + RU ударения
 - `references/keyframes-multiface.md` — несколько РЕАЛЬНЫХ лиц в кадре (GPT-Image-2 multi-ref vs Nano, биометрия, hero/ensemble)
 - `references/color-grading.md` — LUT (Kodak 2383) + teal-orange + film look + hald CLUT + color match
 - `references/remotion-overlays.md` — соц-UI оверлеи (Instagram/Telegram chrome) React→alpha webm→composite

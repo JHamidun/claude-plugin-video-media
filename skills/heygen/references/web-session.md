@@ -1,8 +1,7 @@
 # HeyGen WEB-session internal API (api2.heygen.com)
 
-> Reverse-engineered 2026-06-05 via Playwright. Account `your-heygen-account@example.com`,
-> **plan = Team Unlimited** (`tier:team`, `is_trial:false`). Use this to bill the
-> **web subscription** instead of the empty **$0 public-API wallet**.
+> Reverse-engineered via Playwright. Use this to bill an active
+> **web subscription** (e.g. Team Unlimited) instead of a separate **public-API wallet**.
 > Public API (`api.heygen.com` v1/v2/v3) is documented in `../SKILL.md`; it bills the
 > API wallet and the web session token is NOT accepted there as Bearer (401).
 
@@ -34,7 +33,7 @@ accept: application/json, text/plain, */*
 origin: https://app.heygen.com
 ```
 
-### Credentials (in ~/.claude/.credentials.master.env)
+### Credentials (environment variables / `.env`)
 ```
 HEYGEN_WEB_TOKEN      # heygen_token base64 value → x-guest-session-token. MAIN secret.
 HEYGEN_WEB_RAW_TOKEN  # inner 32-hex token (informational)
@@ -52,7 +51,7 @@ async (page) => {
 }
 ```
 `heygen_token` is NOT httpOnly → also readable via `document.cookie`. If the app shows a
-guest token, complete the Google login first (account `your-heygen-account@example.com`).
+guest token, complete the login in the browser first.
 
 ## Feature taxonomy (from /v1/project/items item_types)
 

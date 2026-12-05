@@ -107,7 +107,7 @@ def main():
                     aspect_ratio="9:16",
                     resolution=s.get("resolution", "720p"),
                     generate_audio=False, explore_mode=True, wait=False,
-                    name=f"matt_{s['id']}",
+                    name=f"broll_{s['id']}",
                 ))
                 tid = t["id"]
                 st[s["id"]] = {"task_id": tid, "status": "SUBMITTED"}

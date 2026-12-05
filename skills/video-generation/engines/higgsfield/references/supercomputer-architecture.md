@@ -1,7 +1,6 @@
-# Higgsfield Supercomputer — full reverse-engineering dossier (2026-06-07)
+# Higgsfield Supercomputer — architecture reference (2026-06-07)
 
-Account: `courseyour-product@gmail.com` — ultimate plan, 1200 credits. CLI `hf.exe` v0.1.40 authed.
-Token in `~/.claude/.credentials.master.env` → `HIGGSFIELD_ACCESS_TOKEN` (hf_…) + `HIGGSFIELD_REFRESH_TOKEN`.
+CLI: `hf` (v0.1.40+) authenticated via environment variables (`HIGGSFIELD_ACCESS_TOKEN` + `HIGGSFIELD_REFRESH_TOKEN`).
 
 ## 1. Architecture (codename: "Claudesfield" + "higgsclaw")
 
@@ -99,7 +98,7 @@ Clipper→personal-clipper-flow.
 | Orchestrator (pluggable LLM) | our main loop + `orchestrator` agent / Task subagents |
 | Employees (sub-agents + flow-skill) | `agents/` + `~/.claude/skills/*` |
 | Skills (montage, audio, maps, pdf, powerpoint…) | we already have most: video-editor montage toolkit, elevenlabs/suno, maps-places, pdf, pptx, youtube-transcript… |
-| jobs generation backend | `hf.exe generate create <jst>` (1200 cr) OR direct `fnf.higgsfield.ai/jobs` + our Veo/Seedance/Runway |
+| jobs generation backend | `hf generate create <jst>` OR direct `fnf.higgsfield.ai/jobs` + Veo/Seedance/Runway |
 | Files/Memory (folders) | `~/.claude/projects/.../memory/` + scratchpad |
 | Scheduled tasks (higgsclaw cron) | `/schedule` + CronCreate |
 | Connectors (Slack/Drive/Notion/Gmail/Figma+30) | our MCP servers + skills |
@@ -126,7 +125,7 @@ beyond the public catalog. Each generation step = a `fnf.higgsfield.ai/jobs` cre
 **Code-execution sandbox (bash) per chat.** UI exposes "Running terminal / Command / Input":
 ```
 $ mkdir -p output && curl -sL -o output/final.mp4 "https://d8j0ntlcm91z4.cloudfront.net/user_.../hf_...mp4"
-# cwd: /home/user/5a1fb714-db95-4afb-ae4b-432549fd3a46
+# cwd: /home/user/<chat_id>
 ```
 → Claudesfield runs a **Linux sandbox keyed by chat_id** (`/home/user/{chat_id}/`), downloads job outputs via
 `curl`, and runs shell (incl. **ffmpeg** for the `montage` skill). Architecture = Claude + bash sandbox + jobs-API
